@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Pixel Lilyum</title>
+<meta name="claude:search" content="Animasyonlu pixel art lilyum çiçeği. Gece gökyüzünde sapı büyür, çiçek parçacıklar halinde patlayarak açar, kıvılcımlar saçılır ve en sonda sevgi dolu bir yazı yazılır. Retro 8-bit tarzı, dokunarak yeniden oynatılır.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e0a28;--fg:#ffc4dc;--glow:#ff4f9a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0a28;--fg:#ffc4dc;--glow:#ff4f9a}}
+:root[data-theme="dark"]{--bg:#0e0a28;--fg:#ffc4dc;--glow:#ff4f9a}
+html,body{height:100%;margin:0}
+body{background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{image-rendering:pixelated;display:block;max-width:100%}
+#msg{font-family:"Press Start 2P",ui-monospace,Menlo,Consolas,monospace;color:var(--fg);font-size:clamp(10px,3.6vw,16px);margin-top:14px;min-height:22px;text-shadow:0 0 8px var(--glow),2px 2px 0 #5a1040;text-align:center;padding:0 8px}
+#msg i{display:inline-block;width:.6em;height:1em;background:var(--fg);vertical-align:-2px;margin-left:3px;animation:b 1s steps(1) infinite}
+#sig{font-family:"Press Start 2P",ui-monospace,Menlo,Consolas,monospace;color:var(--fg);font-size:clamp(9px,3vw,13px);margin-top:12px;min-height:16px;text-shadow:0 0 8px var(--glow),2px 2px 0 #5a1040;text-align:center}
+@keyframes b{50%{opacity:0}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<div id="sig"></div>
+<script>
+const W=96,H=128,CX=48,CY=50;
+const grid=new Array(W*H).fill(null);
+const set=(x,y,c,t)=>{x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;grid[y*W+x]={c,t}};
+const hash=(x,y)=>{const h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h)};
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const rad=d=>d*Math.PI/180;
+const stemX=y=>Math.round(CX+3*Math.sin((y-CY)*0.06));
+
+// stem
+for(let y=CY+6;y<H;y++){const x=stemX(y);set(x-1,y,[50,110,64],'s');set(x,y,[84,168,84],'s');set(x+1,y,[116,200,104],'s')}
+
+// leaves
+function leaf(x0,y0,ang,L,hwm,curve){
+  const a=rad(ang),ca=Math.cos(a),sa=Math.sin(a);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const dx=x-x0,dy=y-y0,u=dx*ca+dy*sa,v=-dx*sa+dy*ca,t=u/L;
+    if(t<0||t>1)continue;
+    const vv=v-curve*t*t*L*0.25,hw=hwm*Math.pow(Math.sin(Math.PI*Math.pow(t,0.75)),0.9);
+    if(Math.abs(vv)<=hw){
+      let col=Math.abs(vv)<0.7?[160,220,126]:(vv<0?[52,120,70]:[84,164,86]);
+      if(t>0.85)col=mix(col,[170,225,140],0.35);
+      set(x,y,col,'s');
+    }
+  }
+}
+leaf(stemX(92),92,-38,30,4.6,-0.5);
+leaf(stemX(106),106,-142,28,4.4,0.5);
+leaf(stemX(118),118,-34,20,3.4,-0.5);
+
+// petals
+const palette=[[186,28,98],[226,70,140],[246,128,180],[255,198,222]];
+for(const k of [1,3,5,0,2,4]){
+  const back=k%2===1,a=rad(-90+k*60),ca=Math.cos(a),sa=Math.sin(a),L=back?33:37;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const dx=x-CX,dy=(y-CY)/0.8,u=dx*ca+dy*sa,v=-dx*sa+dy*ca,t=u/L;
+    if(t<0.03||t>1)continue;
+    const vv=v-5*t*t,hw=10.5*Math.pow(Math.sin(Math.PI*Math.pow(t,0.65)),0.85);
+    if(Math.abs(vv)>hw)continue;
+    const s=Math.abs(vv)/hw;
+    let i=Math.min(3,Math.floor(s*4)+(t>0.88?1:0));
+    let col=palette[Math.min(3,i)];
+    if(t<0.2){const q=Math.round((1-t/0.2)*3)/3;col=mix(col,[232,232,118],q)}
+    if(hash(x,y)>0.94&&t>0.22&&t<0.72&&s<0.8)col=[120,14,70];
+    if(back)col=col.map(c=>c*0.8);
+    set(x,y,col,'f');
+  }
+}
+// stamens
+for(let k=0;k<6;k++){
+  const a=rad(k*60+18+(k%2?8:-6)),len=15+(k%3)*2;
+  const ex=CX+Math.cos(a)*len,ey=CY+Math.sin(a)*len*0.78-2;
+  const n=Math.ceil(len);
+  for(let i=0;i<=n;i++)set(CX+(ex-CX)*i/n,CY-1+(ey-CY+1)*i/n,[206,236,150],'f');
+  const ax=Math.round(ex),ay=Math.round(ey);
+  for(let dx=-2;dx<=2;dx++)for(let dy=-1;dy<=1;dy++)set(ax+dx,ay+dy,(dy<0)?[255,170,50]:[196,86,22],'f');
+}
+for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++)if(dx*dx+dy*dy<=5)set(CX+dx,CY+dy,[190,230,110],'f');
+for(let y=CY-16;y<CY;y++)set(CX,y,[168,220,112],'f');
+set(CX,CY-17,[240,240,150],'f');set(CX-1,CY-17,[240,240,150],'f');set(CX+1,CY-17,[240,240,150],'f');
+
+// outline
+const out=[];
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  if(grid[y*W+x])continue;
+  for(const [ax,ay] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const nx=x+ax,ny=y+ay;
+    if(nx<0||ny<0||nx>=W||ny>=H)continue;
+    const g=grid[ny*W+nx];
+    if(g){out.push([x,y,g.t]);break}
+  }
+}
+for(const [x,y,t] of out)grid[y*W+x]={c:[66,14,58],t};
+
+// pixel list
+const px=[];
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const g=grid[y*W+x];if(!g)continue;
+  const c=g.c.map(v=>Math.max(0,Math.min(255,Math.round(v))));
+  const r=Math.random(),d=Math.hypot(x-CX,(y-CY)/0.8);
+  px.push({x,y,css:`rgb(${c[0]},${c[1]},${c[2]})`,t:g.t,
+    delay:g.t==='s'?(H-y)/H*1.3:1.5+d/40*0.8+r*0.18,
+    dur:g.t==='s'?0.5:0.85});
+}
+
+// stars
+const stars=[];for(let i=0;i<70;i++)stars.push({x:Math.floor(Math.random()*W),y:Math.floor(Math.random()*H*0.8),p:Math.random()*6,s:0.5+Math.random()*2});
+
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),msg=document.getElementById('msg'),sig=document.getElementById('sig');
+let S=4;
+function size(){
+  S=Math.max(3,Math.floor(Math.min((innerWidth-16)/W,(innerHeight-90)/H)));
+  cv.width=W*S;cv.height=H*S;
+}
+size();addEventListener('resize',size);
+
+const eob=p=>{const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(p-1,3)+c1*Math.pow(p-1,2)};
+let t0=null,last=0,sparks=[],burst=false,TEXT='barisalimmi askim :)';
+function rect(x,y,w,h,col,a){ctx.globalAlpha=a;ctx.fillStyle=col;ctx.fillRect(Math.round(x)*S,Math.round(y)*S,w*S,h*S)}
+
+function frame(now){
+  if(t0===null){t0=now;last=now}
+  const t=(now-t0)/1000,dt=Math.min(0.05,(now-last)/1000);last=now;
+  // background bands
+  for(let y=0;y<H;y+=8){
+    const k=y/H,c=mix([14,10,40],[58,20,76],k*k);
+    rect(0,y,W,8,`rgb(${c[0]|0},${c[1]|0},${c[2]|0})`,1);
+  }
+  for(const s of stars){const a=0.35+0.65*Math.abs(Math.sin(t*s.s+s.p));rect(s.x,s.y,1,1,'#fff',a);
+    if(a>0.92){rect(s.x-1,s.y,3,1,'#fff',0.35);rect(s.x,s.y-1,1,3,'#fff',0.35)}}
+  // moon
+  for(let y=-7;y<=7;y++)for(let x=-7;x<=7;x++){
+    const d=x*x+y*y;if(d<=49&&((x+2)*(x+2)+(y-1)*(y-1))>38)rect(80+x,14+y,1,1,d>36?'#e8d890':'#fff4c0',1);
+  }
+  // flower pixels
+  const sway=Math.sin(t*1.3);
+  for(const p of px){
+    const q=(t-p.delay)/p.dur;if(q<=0)continue;
+    const pr=Math.min(1,q);
+    let x,y,a=1;
+    if(p.t==='s'){x=p.x;y=p.y+10*(1-pr);a=Math.min(1,pr*2)}
+    else{const e=eob(pr);x=CX+(p.x-CX)*e;y=CY+(p.y-CY)*e;a=Math.min(1,pr*3)}
+    const f=Math.pow(1-p.y/H,2);
+    x+=sway*2.4*f;
+    rect(x,y,1,1,p.css,a);
+  }
+  // burst flash + sparks
+  if(t>=1.5&&!burst){
+    burst=true;
+    const cols=['#ff7ab8','#ffd36b','#fff','#ff4f9a','#ffe9a0'];
+    for(let i=0;i<110;i++){const an=Math.random()*6.283,sp=15+Math.random()*55;
+      sparks.push({x:CX,y:CY,vx:Math.cos(an)*sp,vy:Math.sin(an)*sp*0.8-10,l:0,m:1+Math.random()*1.4,c:cols[i%5]})}
+  }
+  if(t>1.5&&t<2.2){
+    const p=(t-1.5)/0.7,r=p*48;
+    for(let i=0;i<140;i++){const an=i/140*6.283;rect(CX+Math.cos(an)*r,CY+Math.sin(an)*r*0.8,2,2,'#ffd6ea',(1-p)*0.9)}
+  }
+  if(t>2.6&&Math.random()<0.25)sparks.push({x:20+Math.random()*56,y:60+Math.random()*50,vx:(Math.random()-.5)*4,vy:-6-Math.random()*6,l:0,m:2.5+Math.random()*2,c:'#ffe9a0'});
+  sparks=sparks.filter(s=>{
+    s.l+=dt;if(s.l>s.m)return false;
+    s.x+=s.vx*dt;s.y+=s.vy*dt;
+    if(s.m<3.4&&s.c!=='#ffe9a0'){s.vy+=26*dt;s.vx*=0.985}
+    rect(s.x,s.y,1+(s.l<0.3?1:0),1+(s.l<0.3?1:0),s.c,1-s.l/s.m);
+    return true;
+  });
+  ctx.globalAlpha=1;
+  // text
+  const n=Math.max(0,Math.min(TEXT.length,Math.floor((t-3.8)*9)));
+  if(t>3.4)msg.innerHTML=TEXT.slice(0,n)+'<i></i>';
+  if(n>=TEXT.length&&t>3.4)sig.textContent='-umut';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+cv.addEventListener('click',()=>{t0=null;burst=false;sparks=[];msg.innerHTML='';sig.textContent=''});
+</script>
+</body>
+</html>
